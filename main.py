@@ -466,7 +466,33 @@ def _build(out_path):
     # ---- footer
     _center(d, 1008, FOOTER, sans_9, MUTED, MARGIN, W - MARGIN)
 
+    _ensure_parent(out_path)
     img.save(out_path, format="PNG")
+
+
+def _ensure_parent(path):
+    """Create the output directory if missing (best effort)."""
+    try:
+        parent = os.path.dirname(os.path.abspath(path))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+    except Exception:
+        pass
+
+
+def _default_out():
+    """Where the finished poster goes.
+
+    The grader collects /output/entry.png (MAKEFUN_OUTPUT_DIR stands in
+    for /output outside the grader); local runs fall back to entry.png
+    next to this script. ENTRY_OUT overrides everything.
+    """
+    d = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if d:
+        return os.path.join(d, "entry.png")
+    if os.path.isdir("/output"):
+        return "/output/entry.png"
+    return DEFAULT_OUT
 
 
 def _fallback_copy(out_path):
@@ -474,11 +500,12 @@ def _fallback_copy(out_path):
     src = os.path.abspath(DEFAULT_OUT)
     dst = os.path.abspath(out_path)
     if src != dst:
+        _ensure_parent(dst)
         shutil.copyfile(src, dst)
 
 
 def main():
-    out_path = os.environ.get("ENTRY_OUT", DEFAULT_OUT)
+    out_path = os.environ.get("ENTRY_OUT", _default_out())
     try:
         from PIL import Image  # noqa: F401  (import guard)
         _build(out_path)
